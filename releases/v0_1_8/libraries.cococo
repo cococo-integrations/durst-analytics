@@ -1,0 +1,62 @@
+# Bearer-authenticated, paged reads from the Durst Analytics API.
+integration_library "durst" {
+  name        = "durst"
+  source      = file("lua/libraries/durst.lua")
+  source.test = file("tests/durst.test.lua")
+}
+
+# Cococo job, operation and work-centre lookups, and the writes.
+integration_library "cococo" {
+  name        = "cococo"
+  source      = file("lua/libraries/cococo.lua")
+  source.test = file("tests/cococo.test.lua")
+}
+
+# Shared defaults, and the optional customer_mapper hooks that override them.
+integration_library "customer_mapping" {
+  name        = "customer_mapping"
+  source      = file("lua/libraries/customer_mapping.lua")
+  source.test = file("tests/customer_mapping.test.lua")
+}
+
+# Builds a createProductionReport input from one Durst job.
+integration_library "job_mapping" {
+  name        = "job_mapping"
+  source      = file("lua/libraries/job_mapping.lua")
+  source.test = file("tests/job_mapping.test.lua")
+}
+
+# Builds a recordWorkCenterStatusEvent input from one Durst printer event.
+integration_library "status_mapping" {
+  name        = "status_mapping"
+  source      = file("lua/libraries/status_mapping.lua")
+  source.test = file("tests/status_mapping.test.lua")
+}
+
+# Durst printers as Cococo work centres, linked by external ID.
+integration_library "printers" {
+  name        = "printers"
+  source      = file("lua/libraries/printers.lua")
+  source.test = file("tests/printers.test.lua")
+}
+
+# Where each printer's sync has reached, kept between runs.
+integration_library "state" {
+  name        = "state"
+  source      = file("lua/libraries/state.lua")
+  source.test = file("tests/state.test.lua")
+}
+
+# The fleet sync and the date-range sync.
+integration_library "sync" {
+  name        = "sync"
+  source      = file("lua/libraries/sync.lua")
+  source.test = file("tests/sync.test.lua")
+}
+
+# Entry points for the Actions and the timer.
+integration_library "handlers" {
+  name        = "handlers"
+  source      = file("lua/libraries/handlers.lua")
+  source.test = file("tests/handlers.test.lua")
+}

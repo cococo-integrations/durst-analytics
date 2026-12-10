@@ -1,0 +1,9 @@
+output "integration_id" {
+  type  = "identity<integration>"
+  value = integration.durst_analytics.id
+}
+
+output "definition_id" {
+  type  = "identity<integration_definition>"
+  value = integration_definition.v0_1_8.id
+}

@@ -1,0 +1,88 @@
+integration_resource_requirement "durst" {
+  id          = "durst"
+  type        = "protocol/http"
+  description = "Durst Analytics endpoint; the base URL has no /api/v1."
+}
+
+integration_resource_requirement "customer_mapper" {
+  id          = "customer_mapper"
+  type        = "script"
+  optional    = true
+  description = "Optional customer mapping hooks; see examples/customer-mapper.lua."
+}
+
+integration_document "this" {
+  integrationId = "com.wearecococo.durst-analytics"
+  version       = "0.1.8"
+  sdkVersion    = "2.0"
+  description   = "Durst printers from Durst Analytics as work centres, production reports and status."
+  timeoutMs     = 60000
+  resources = [
+    integration_resource_requirement.durst,
+    integration_resource_requirement.customer_mapper,
+  ]
+  dataContainerSchemas = [
+    integration_data_container_schema.printer_state,
+    integration_data_container_schema.run_state,
+  ]
+  policy = {
+    statements = [{
+      effect = "ALLOW"
+      actions = [
+        "device:execute", "device:read", "script:read",
+        "job:list", "job:read", "operation:list", "operation:read",
+        "productionReport:write",
+        "workCenter:read", "workCenter:list", "workCenter:write",
+      ]
+      resources = ["*"]
+    }]
+  }
+  configurationSchema = {
+    type                 = "object"
+    additionalProperties = false
+    # The API key is a secret, set on the instance and not through its
+    # config, so config cannot require it. The client refuses to run without it.
+    required             = []
+    "x-propertyOrder"    = ["api_key", "schedule_sync", "create_work_centers", "sync_status", "requests_per_minute", "start_from", "overlap_minutes", "status_lag_minutes"]
+    properties = {
+      api_key = { type = "string", title = "Durst Analytics API key", minLength = 1, writeOnly = true, format = "password", "x-input-type" = "password" }
+
+      schedule_sync       = { type = "boolean", title = "Sync on a schedule", default = false }
+      create_work_centers = { type = "boolean", title = "Create a work centre for each new printer", default = false }
+      sync_status         = { type = "boolean", title = "Record printer status on linked work centres", default = true }
+      requests_per_minute = { type = "integer", title = "Durst requests a minute", description = "Most Durst API requests one run makes; runs are a minute apart. Durst allows 60 a minute per API key, shared with anything else using the key.", minimum = 1, maximum = 60, default = 30 }
+      start_from          = { type = "string", title = "First day to sync", description = "Where a printer's first sync starts. Unset means 24 hours before the first run.", format = "date" }
+      overlap_minutes     = { type = "integer", title = "Minutes of jobs re-read each run", description = "Catches jobs Durst reports late.", minimum = 0, maximum = 1440, default = 30 }
+      status_lag_minutes  = { type = "integer", title = "Minutes status trails real time", description = "Status is read only up to now minus this, so late Durst events are not missed.", minimum = 0, maximum = 1440, default = 20 }
+    }
+  }
+  actor = {
+    libraries = [
+      integration_library.durst,
+      integration_library.cococo,
+      integration_library.customer_mapping,
+      integration_library.job_mapping,
+      integration_library.status_mapping,
+      integration_library.printers,
+      integration_library.state,
+      integration_library.sync,
+      integration_library.handlers,
+    ]
+    actions = [
+      integration_action.discover_printers,
+      integration_action.preview_jobs,
+      integration_action.sync_jobs,
+      integration_action.sync_status,
+      integration_action.dump_printers,
+      integration_action.dump_endpoint,
+    ]
+    timers = [
+      integration_timer.sync_fleet,
+    ]
+  }
+}
+
+output "document" {
+  type  = "model<integration_document>"
+  value = integration_document.this
+}

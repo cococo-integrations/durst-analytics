@@ -1,0 +1,26 @@
+history {
+  releases         = ["0.1.0", "0.1.1", "0.1.2", "0.1.3", "0.1.4", "0.1.5", "0.1.6", "0.1.7", "0.1.8"]
+  default_baseline = "0.1.8"
+}
+
+integration "durst_analytics" {
+  integrationId      = "com.wearecococo.durst-analytics"
+  publishedVersionId = integration_definition.v0_1_8.id
+}
+
+# Releases 0.1.0 to 0.1.7 were published before this repository; their labels
+# stay in history so stacks that installed them keep their versions.
+
+# 0.1.8 reads and writes jobs a page at a time, keeping the page a run
+# reached, so a printer whose six-hour window takes more pages than one run
+# can read is worked through instead of stuck.
+# sync_jobs and preview_jobs take after= to carry on, and read through the
+# end of to_date (0.1.7 stopped at 23:59:00). It adds sync_status, which
+# backfills one printer's status for a range of days up to where the
+# scheduled sync began, skipping what is already recorded, a page at a time,
+# so it can be resumed.
+module "v0_1_8" { source = "./releases/v0_1_8" }
+integration_definition "v0_1_8" {
+  history { release = "0.1.8" }
+  sourceXML = xmlencode(module.v0_1_8.document)
+}

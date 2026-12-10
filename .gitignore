@@ -1,0 +1,8 @@
+.cococo/
+.env
+.env.*
+*.local.cocovars
+*.cocovars
+.DS_Store
+tmp/
+resources/swagger.json

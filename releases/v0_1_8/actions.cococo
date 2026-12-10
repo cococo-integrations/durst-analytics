@@ -1,0 +1,103 @@
+integration_action "discover_printers" {
+  name        = "discover_printers"
+  label       = "Discover printers"
+  description = "List the Durst printers the API key can see and their linked work centres; optionally create the missing work centres."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+    properties = {
+      create = { type = "boolean", description = "Create a work centre for each printer that has none.", default = false }
+    }
+  }
+  source = file("lua/actions/discover_printers.lua")
+}
+
+integration_action "preview_jobs" {
+  name        = "preview_jobs"
+  label       = "Preview a sync"
+  description = "Read a date range and show the production reports a sync would send, without writing."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+    required             = ["from_date", "to_date"]
+    properties = {
+      from_date = { type = "string", pattern = "^\\d{4}-\\d{2}-\\d{2}$", description = "Inclusive start day, YYYY-MM-DD, UTC." }
+      to_date   = { type = "string", pattern = "^\\d{4}-\\d{2}-\\d{2}$", description = "Inclusive end day, YYYY-MM-DD, UTC." }
+      printer   = { type = "string", description = "Only this printer: its Durst ID or system number." }
+      after     = { type = "string", description = "With printer: carry on from this page, an earlier result's next_after, with the same dates." }
+    }
+  }
+  source = file("lua/actions/preview_jobs.lua")
+}
+
+integration_action "sync_jobs" {
+  name        = "sync_jobs"
+  label       = "Sync a date range"
+  description = "Read a date range and create a production report for each completed Durst job. Safe to run again."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+    required             = ["from_date", "to_date"]
+    properties = {
+      from_date = { type = "string", pattern = "^\\d{4}-\\d{2}-\\d{2}$", description = "Inclusive start day, YYYY-MM-DD, UTC." }
+      to_date   = { type = "string", pattern = "^\\d{4}-\\d{2}-\\d{2}$", description = "Inclusive end day, YYYY-MM-DD, UTC." }
+      printer   = { type = "string", description = "Only this printer: its Durst ID or system number." }
+      after     = { type = "string", description = "With printer: carry on from this page, an earlier result's next_after, with the same dates." }
+    }
+  }
+  source = file("lua/actions/sync_jobs.lua")
+}
+
+integration_action "sync_status" {
+  name        = "sync_status"
+  label       = "Backfill status"
+  description = "Record one printer's status changes for a date range, up to where the scheduled sync began. Skips what is already recorded, so it is safe to run again; when it stops early, pass its next_after back as after to carry on."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+    required             = ["from_date", "to_date", "printer"]
+    properties = {
+      from_date = { type = "string", pattern = "^\\d{4}-\\d{2}-\\d{2}$", description = "Inclusive start day, YYYY-MM-DD, UTC." }
+      to_date   = { type = "string", pattern = "^\\d{4}-\\d{2}-\\d{2}$", description = "Inclusive end day, YYYY-MM-DD, UTC." }
+      printer   = { type = "string", description = "The printer: its Durst ID or system number." }
+      after     = { type = "string", description = "Carry on from this page: an earlier result's next_after, with the same dates and printer." }
+    }
+  }
+  source = file("lua/actions/sync_status.lua")
+}
+
+integration_action "dump_printers" {
+  name        = "dump_printers"
+  label       = "Dump printers"
+  description = "Return one page of GET /api/v1/printers (up to 100 printers) exactly as Durst sends it: the HTTP status and the undecoded body. Reads only."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+    properties = {
+      after = { type = "string", description = "Cursor for the next page, from the previous body's cursors.after." }
+    }
+  }
+  source = file("lua/actions/dump_printers.lua")
+}
+
+integration_action "dump_endpoint" {
+  name        = "dump_endpoint"
+  label       = "Dump one Durst endpoint"
+  description = "Make one request to one Durst Analytics endpoint and return its HTTP status, undecoded body and rate-limit headers. One page per call. Reads only."
+  inputSchema = {
+    type                 = "object"
+    additionalProperties = false
+    required             = ["endpoint"]
+    properties = {
+      endpoint  = { type = "string", enum = ["printers", "printer", "substrates", "status", "messages", "kpis", "jobs", "ink-batches", "events"], description = "Which endpoint to read." }
+      printer   = { type = "string", pattern = "^[A-Za-z0-9_-]+$", description = "Durst printer ID; required for every endpoint but printers." }
+      from      = { type = "string", description = "Range start, ISO-8601; required for messages, kpis, jobs, ink-batches and events." }
+      to        = { type = "string", description = "Range end, ISO-8601; required with from." }
+      after     = { type = "string", description = "Cursor for the next page, from the previous body's cursors.after." }
+      limit     = { type = "integer", minimum = 1, maximum = 100, description = "Page size; 100 when omitted." }
+      rangeMode = { type = "string", enum = ["containment", "overlap"], description = "jobs only: containment (started in the range, Durst's default) or overlap (running at any point in it)." }
+      isDeleted = { type = "boolean", description = "substrates only: include deleted substrates (Durst's default is false)." }
+    }
+  }
+  source = file("lua/actions/dump_endpoint.lua")
+}

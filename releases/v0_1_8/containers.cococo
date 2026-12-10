@@ -1,0 +1,32 @@
+integration_data_container_schema "printer_state" {
+  name        = "printer_state"
+  description = "Sync position of one Durst printer, keyed by its Durst printer ID."
+  schema = {
+    type = "object"
+    properties = {
+      jobs_watermark   = { type = "string" }
+      status_watermark = { type = "string" }
+      last_phase       = { type = "string" }
+      jobs_cursor      = {
+        type        = "object"
+        description = "A jobs window a run stopped part-way through, and the Durst page to read next."
+        properties = {
+          from  = { type = "string" }
+          to    = { type = "string" }
+          after = { type = "string" }
+        }
+      }
+    }
+  }
+}
+
+integration_data_container_schema "run_state" {
+  name        = "run_state"
+  description = "Where the next scheduled run starts in the printer list."
+  schema = {
+    type = "object"
+    properties = {
+      next_index = { type = "integer" }
+    }
+  }
+}

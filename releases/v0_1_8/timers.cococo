@@ -1,0 +1,7 @@
+# Fires on schedule but only does work when the instance configuration
+# enables it (schedule_sync).
+integration_timer "sync_fleet" {
+  name     = "sync_fleet"
+  schedule = { every = "1m" }
+  source   = file("lua/timers/sync_fleet.lua")
+}
